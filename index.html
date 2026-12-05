@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KING AKR - PERSONAL BUDDY GUIDER v2.0</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --bg-main: #020617;
+            --neon-cyan: #22d3ee;
+            --neon-green: #10b981;
+            --neon-yellow: #fbbf24;
+            --neon-pink: #ec4899;
+            --neon-purple: #a855f7;
+        }
+
+        body {
+            background: 
+                radial-gradient(circle at 50% 15%, rgba(34, 211, 238, 0.18), transparent 55%),
+                radial-gradient(circle at 85% 65%, rgba(236, 72, 153, 0.15), transparent 50%),
+                linear-gradient(180deg, #040915 0%, #020617 100%);
+            color: #f8fafc;
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            min-height: 100vh;
+            padding: 14px;
+            max-width: 500px;
+            margin: 0 auto;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Ambient Glow Card */
+        .buddy-card {
+            background: linear-gradient(165deg, rgba(15, 23, 42, 0.88) 0%, rgba(8, 14, 28, 0.95) 100%);
+            border: 1.5px solid rgba(56, 189, 248, 0.4);
+            border-radius: 24px;
+            padding: 18px;
+            margin-bottom: 16px;
+            box-shadow: 0 16px 36px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+        }
+
+        /* 3D Buddy Orb Animation */
+        .buddy-orb-wrapper {
+            position: relative;
+            width: 130px;
+            height: 130px;
+            margin: 10px auto 16px auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .buddy-orb {
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 30%, #67e8f9 0%, #22d3ee 45%, #7e22ce 85%);
+            box-shadow: 0 0 35px rgba(34, 211, 238, 0.65), inset 0 -6px 12px rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 38px;
+            transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+            position: relative;
+            z-index: 5;
+        }
+
+        .buddy-orb-wrapper:active .buddy-orb {
+            transform: scale(0.90);
+        }
+
+        .orb-ring-pulse {
+            position: absolute;
+            inset: -8px;
+            border-radius: 50%;
+            border: 2px dashed rgba(34, 211, 238, 0.6);
+            animation: spinRing 12s linear infinite;
+            pointer-events: none;
+        }
+
+        .listening .buddy-orb {
+            background: radial-gradient(circle at 35% 30%, #fde047 0%, #ec4899 50%, #e11d48 90%);
+            box-shadow: 0 0 50px rgba(236, 72, 153, 0.85);
+            animation: orbPulse 1.2s infinite ease-in-out;
+        }
+
+        .speaking .buddy-orb {
+            background: radial-gradient(circle at 35% 30%, #a7f3d0 0%, #10b981 50%, #047857 90%);
+            box-shadow: 0 0 50px rgba(16, 185, 129, 0.85);
+            animation: orbBounce 0.8s infinite ease-in-out;
+        }
+
+        @keyframes spinRing { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        @keyframes orbPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+        @keyframes orbBounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+
+        /* Action Buttons */
+        .btn-action {
+            background: linear-gradient(135deg, rgba(34, 211, 238, 0.2), rgba(168, 85, 247, 0.2));
+            border: 1.5px solid rgba(56, 189, 248, 0.6);
+            color: #fff;
+            font-weight: 800;
+            padding: 10px 14px;
+            border-radius: 14px;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .btn-action:active { transform: scale(0.95); }
+
+        .btn-teach {
+            background: linear-gradient(135deg, #7e22ce 0%, #ec4899 100%);
+            border: 1.5px solid #fde047;
+            color: #fff;
+            box-shadow: 0 6px 20px rgba(236, 72, 153, 0.4);
+        }
+
+        /* Drawer / Modal Slide Up */
+        .drawer-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.85);
+            backdrop-filter: blur(8px);
+            z-index: 99;
+            display: none;
+            align-items: flex-end;
+        }
+        .drawer-backdrop.open { display: flex; }
+
+        .drawer-content {
+            width: 100%;
+            background: #0f172a;
+            border-top: 2px solid var(--neon-pink);
+            border-radius: 28px 28px 0 0;
+            padding: 20px;
+            max-height: 85vh;
+            overflow-y: auto;
+            animation: slideUp 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        @keyframes slideUp { 0% { transform: translateY(100%); } 100% { transform: translateY(0); } }
+
+        .chat-bubble {
+            background: rgba(30, 41, 59, 0.8);
+            border-radius: 16px;
+            padding: 12px 16px;
+            font-size: 13px;
+            line-height: 1.45;
+            border-left: 3.5px solid var(--neon-cyan);
+            color: #f1f5f9;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top Status Header -->
+    <div class="flex justify-between items-center mb-3 px-2">
+        <div class="flex items-center gap-2">
+            <span class="text-xs bg-cyan-950/80 border border-cyan-500/60 text-cyan-300 font-extrabold px-3 py-1 rounded-full">👑 KING AKR BUDDY</span>
+        </div>
+        <span id="liveClock" class="text-xs font-black text-yellow-400">00:00:00</span>
+    </div>
+
+    <!-- MAIN FRIEND ORB INTERFACE (Click to Speak / Listen) -->
+    <div class="buddy-card text-center">
+        <div id="buddyOrbWrapper" class="buddy-orb-wrapper" onclick="triggerBuddyTouch()">
+            <div class="orb-ring-pulse"></div>
+            <div id="buddyOrb" class="buddy-orb">🤖</div>
+        </div>
+
+        <div id="buddyStatusLabel" class="text-xs font-black text-cyan-300 tracking-wide uppercase mb-1">
+            "चिप दबाओ भाई, फिर बोलो!"
+        </div>
+        <p id="buddySpeechText" class="text-xs text-slate-400 font-semibold italic min-h-[32px]">
+            टैप करके 'टूक' की बीप सुनो, फिर बोलो: "बाय-बाय, 9 बजे याद दिलाना" या "काम हो गया"...
+        </p>
+
+        <div class="grid grid-cols-2 gap-2 mt-3">
+            <button class="btn-action btn-teach" onclick="openDrawer('teachDrawer')">
+                <span>🎓</span> <span>दोस्त को सिखाओ</span>
+            </button>
+            <button class="btn-action" onclick="openDrawer('scheduleDrawer')">
+                <span>📅</span> <span>आज का प्लान</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- LIVE FRIEND TALK BUBBLE -->
+    <div class="buddy-card">
+        <div class="flex justify-between items-center mb-2">
+            <span class="text-xs font-black text-yellow-400 flex items-center gap-1">💬 हाल-चाल व मेंटर गाइड</span>
+            <button class="text-[10px] text-cyan-400 font-bold bg-cyan-950 px-2 py-0.5 rounded border border-cyan-800" onclick="speakLastResponse()">🔊 फिर सुनो</button>
+        </div>
+        <div id="dialogueBox" class="chat-bubble">
+            "बॉस, आज का मूड बताओ! क्या-क्या निपटाना है सुबह से? काम सेट करो, मैं समय पर आवाज़ दे दूँगा।"
+        </div>
+    </div>
+
+    <!-- QUICK OPTIONS & VOICE SETTINGS -->
+    <div class="buddy-card">
+        <div class="flex justify-between items-center mb-3">
+            <span class="text-xs font-black text-pink-400">🎙️ आवाज़ का अंदाज़ (Voice Style)</span>
+            <span id="voiceModeBadge" class="text-[10px] font-bold text-emerald-400">दोस्ताना</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+            <button onclick="setVoiceTone('friendly')" class="btn-action text-[11px] py-1.5">😊 दोस्ताना</button>
+            <button onclick="setVoiceTone('motivational')" class="btn-action text-[11px] py-1.5">🔥 जोशीला</button>
+            <button onclick="setVoiceTone('calm')" class="btn-action text-[11px] py-1.5">🧘 शांत</button>
+        </div>
+    </div>
+
+    <!-- IMMORTAL PROGRESS LOG CARD -->
+    <div class="buddy-card">
+        <div class="flex justify-between items-center mb-2">
+            <span class="text-xs font-black text-emerald-400">📜 अमर प्रोग्रेस डायरी</span>
+            <button onclick="clearHistoryLogs()" class="text-[10px] text-rose-400 font-bold hover:underline">साफ़ करें</button>
+        </div>
+        <div id="historyLogList" class="space-y-2 max-h-44 overflow-y-auto pr-1">
+            <!-- Dynamic History -->
+        </div>
+    </div>
+
+    <!-- ==========================================================================
+         DRAWER 1: TEACH / LEARN MODE (सिखाओ फ़ीचर)
+         ========================================================================== -->
+    <div id="teachDrawer" class="drawer-backdrop" onclick="closeDrawers(event)">
+        <div class="drawer-content" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center border-b border-slate-700 pb-3 mb-3">
+                <h3 class="text-sm font-black text-pink-400 flex items-center gap-2">
+                    <span>🎓</span> दोस्त को नई बात / नियम सिखाओ
+                </h3>
+                <button onclick="closeDrawers()" class="text-xs bg-rose-900/60 text-rose-300 font-bold px-3 py-1 rounded-full">✕ बंद करें</button>
+            </div>
+            <p class="text-xs text-slate-400 mb-3 font-semibold">
+                यहाँ अपनी सिखाई हुई बातें या नियम दर्ज करो। बिना कोड छुए ऐप इसे अपनी लोकल मेमोरी में हमेशा याद रखेगा।
+            </p>
+            
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-yellow-400 mb-1">नियम / आइडिया का नाम</label>
+                    <input type="text" id="teachTitle" placeholder="जैसे: खाली वक़्त में कोडिंग प्रैक्टिस..." class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-xs text-white outline-none focus:border-cyan-400">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-cyan-400 mb-1">जब मैं पूछूँ तो यह बोलना (डायलॉग)</label>
+                    <textarea id="teachResponse" rows="3" placeholder="जैसे: अरे भाई खाली मत बैठ, चलो 10 मिनट में नया फ़ंक्शन टेस्ट करते हैं!" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-xs text-white outline-none focus:border-cyan-400"></textarea>
+                </div>
+                <button onclick="saveTaughtRule()" class="w-full py-3 bg-gradient-to-r from-purple-600 to-pink-600 text-white font-black text-xs rounded-xl shadow-lg active:scale-95 transition">
+                    ✓ दोस्त की मेमोरी में सेव करो
+                </button>
+            </div>
+
+            <div class="mt-4 border-t border-slate-800 pt-3">
+                <h4 class="text-xs font-bold text-slate-300 mb-2">सिखाई हुई बातें (Learned Memory Bank):</h4>
+                <div id="taughtRulesList" class="space-y-2 max-h-36 overflow-y-auto">
+                    <!-- Dynamic Rules -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================================================
+         DRAWER 2: TODAY'S SCHEDULE PLAN
+         ========================================================================== -->
+    <div id="scheduleDrawer" class="drawer-backdrop" onclick="closeDrawers(event)">
+        <div class="drawer-content" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center border-b border-slate-700 pb-3 mb-3">
+                <h3 class="text-sm font-black text-cyan-400 flex items-center gap-2">
+                    <span>📅</span> आज की कार्यसूची व अलार्म
+                </h3>
+                <button onclick="closeDrawers()" class="text-xs bg-rose-900/60 text-rose-300 font-bold px-3 py-1 rounded-full">✕ बंद करें</button>
+            </div>
+
+            <div class="flex gap-2 mb-3">
+                <input type="time" id="taskTime" class="bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-xs text-white font-black">
+                <input type="text" id="taskName" placeholder="काम का नाम दर्ज करें..." class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-xs text-white outline-none">
+            </div>
+            <button onclick="addScheduleTask()" class="w-full py-2.5 bg-gradient-to-r from-emerald-600 to-cyan-600 text-white font-black text-xs rounded-xl shadow-lg active:scale-95 transition mb-4">
+                ➕ नया टाइम-स्लॉट जोड़ें
+            </button>
+
+            <div id="scheduleList" class="space-y-2">
+                <!-- Dynamic Schedule -->
+            </div>
+        </div>
+    </div>
+
+<script>
+    /* ==========================================================================
+       KING AKR BUDDY ENGINE LOGIC - AUDIO BEEP, SPEECH & LEARNING MEMORY
+       ========================================================================== */
+
+    let audioCtx = null;
+    let schedule = JSON.parse(localStorage.getItem('akr_daily_schedule')) || [];
+    let lifeLogs = JSON.parse(localStorage.getItem('akr_life_logs')) || [];
+    let taughtRules = JSON.parse(localStorage.getItem('akr_taught_rules')) || [];
+    
+    let currentVoiceTone = localStorage.getItem('akr_voice_tone') || 'friendly';
+    let lastSpokenText = "";
+    let isListening = false;
+
+    // Web Speech Recognition Setup
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+
+    if (SpeechRecognition) {
+        recognition = new SpeechRecognition();
+        recognition.lang = 'hi-IN';
+        recognition.continuous = false;
+        recognition.interimResults = false;
+
+        recognition.onstart = function() {
+            isListening = true;
+            updateOrbUI('listening', '🎤 सुन रहा हूँ...', 'बोलिए, मैं ध्यान से सुन रहा हूँ...');
+        };
+
+        recognition.onresult = function(event) {
+            let speechText = event.results[0][0].transcript;
+            document.getElementById('buddySpeechText').innerText = `आपने कहा: "${speechText}"`;
+            processUserSpeechCommand(speechText);
+        };
+
+        recognition.onerror = function() {
+            isListening = false;
+            updateOrbUI('idle', 'चिप दबाओ भाई!', 'आवाज़ साफ़ नहीं आई, फिर से चिप दबाकर बोलें।');
+        };
+
+        recognition.onend = function() {
+            isListening = false;
+            if (!document.getElementById('buddyOrbWrapper').classList.contains('speaking')) {
+                updateOrbUI('idle', 'चिप दबाओ भाई!', 'टैप करके अपनी बात कहें...');
+            }
+        };
+    }
+
+    // Audio Context Beep Trigger ("टूक्" ध्वनि)
+    function initAudioContext() {
+        if (!audioCtx) {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (AudioContextClass) audioCtx = new AudioContextClass();
+        }
+    }
+
+    function playToockBeep() {
+        try {
+            initAudioContext();
+            if (!audioCtx) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            let osc = audioCtx.createOscillator();
+            let gain = audioCtx.createGain();
+
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(880, audioCtx.currentTime); // High pleasant A5 tone
+            osc.frequency.exponentialRampToValueAtTime(440, audioCtx.currentTime + 0.08);
+
+            gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.09);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.09);
+        } catch(e) {}
+    }
+
+    // Orb Tap Handler
+    function triggerBuddyTouch() {
+        playToockBeep();
+
+        if (SpeechRecognition && recognition) {
+            try {
+                recognition.start();
+            } catch(e) {
+                // If already running, stop & restart
+                recognition.stop();
+                setTimeout(() => recognition.start(), 200);
+            }
+        } else {
+            // Fallback for devices without STT
+            let userPrompt = prompt("अपनी बात या कमांड लिखें (जैसे: बाय-बाय 9 बजे याद दिलाना / खाली हूँ):");
+            if (userPrompt) {
+                document.getElementById('buddySpeechText').innerText = `आपने कहा: "${userPrompt}"`;
+                processUserSpeechCommand(userPrompt);
+            }
+        }
+    }
+
+    // Process Voice / Text Intent
+    function processUserSpeechCommand(text) {
+        let lower = text.toLowerCase();
+        let reply = "";
+
+        // Check 1: Dynamic "Bye-Bye + Time" Intent (e.g., "बाय बाय 9 बजे याद दिलाना")
+        let timeMatch = text.match(/(\d{1,2})\s*(बजे|baje|am|pm)/i);
+        if (lower.includes('बाय') || lower.includes('bye') || lower.includes('याद दिलाना')) {
+            if (timeMatch) {
+                let hour = parseInt(timeMatch[1]);
+                let hhStr = hour < 10 ? `0${hour}` : `${hour}`;
+                let targetTime = `${hhStr}:00`;
+
+                schedule.push({ time: targetTime, name: "वॉइस रिमाइंडर (दोस्त अलर्ट)", done: false, notified: false });
+                schedule.sort((a,b) => a.time.localeCompare(b.time));
+                localStorage.setItem('akr_daily_schedule', JSON.stringify(schedule));
+                renderSchedule();
+
+                reply = `ठीक है ब्रो! बाय-बाय, मैं तुम्हें ${hour} बजे पक्का याद दिला दूँगा। तब तक अपने काम पर लग जाओ!`;
+            } else {
+                reply = `ठीक है भाई! बाय-बाय, काम पूरा करके बताना!`;
+            }
+        }
+        // Check 2: Task Done / Yes
+        else if (lower.includes('हाँ') || lower.includes('हो गया') || lower.includes('yes') || lower.includes('निपट गया')) {
+            reply = `अरे वाह भाई! कमाल कर दिया। इसे प्रोग्रेस डायरी में दर्ज कर लिया है। अब अगला क्या प्लान है?`;
+            recordLifeLog('काम पूरा हुआ (सफलता)', 'SUCCESS');
+        }
+        // Check 3: Free / Idea Request
+        else if (lower.includes('खाली') || lower.includes('आइडिया') || lower.includes('क्या करूँ')) {
+            if (taughtRules.length > 0) {
+                let randomRule = taughtRules[Math.floor(Math.random() * taughtRules.length)];
+                reply = `भाई खाली क्यों बैठना? तूने ही सिखाया था: "${randomRule.title}" — ${randomRule.response}`;
+            } else {
+                reply = `अरे भाई! खाली बैठ के सोचना क्यों? चलो कुछ नया कोड टेस्ट करते हैं या 10 मिनट पढ़ाई कर लेते हैं!`;
+            }
+        }
+        // Check 4: No / Pending
+        else if (lower.includes('नहीं') || lower.includes('अटका') || lower.includes('no')) {
+            reply = `कोई बात नहीं भाई! वक़्त छोटा है और काम बड़ा, थोड़े और ज़ोर लगाओ, काम ज़रूर निपटेगा!`;
+            recordLifeLog('काम पेंडिंग / जारी', 'PENDING');
+        }
+        // Fallback Response
+        else {
+            reply = `समझ गया भाई! तुम्हारी बात नोट हो गई है। ऐसे ही सिस्टम से लगे रहो!`;
+        }
+
+        speakBuddyResponse(reply);
+    }
+
+    // Voice Output Engine (TTS)
+    function speakBuddyResponse(text) {
+        lastSpokenText = text;
+        document.getElementById('dialogueBox').innerText = `"${text}"`;
+
+        if (!('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+
+        let msg = new SpeechSynthesisUtterance(text);
+        msg.lang = 'hi-IN';
+
+        if (currentVoiceTone === 'friendly') {
+            msg.pitch = 1.1; msg.rate = 1.05;
+        } else if (currentVoiceTone === 'motivational') {
+            msg.pitch = 0.95; msg.rate = 1.18;
+        } else {
+            msg.pitch = 1.0; msg.rate = 0.88;
+        }
+
+        msg.onstart = function() {
+            updateOrbUI('speaking', '🗣️ दोस्त बोल रहा है...', text);
+        };
+
+        msg.onend = function() {
+            updateOrbUI('idle', 'चिप दबाओ भाई!', 'टैप करके अपनी बात कहें...');
+        };
+
+        window.speechSynthesis.speak(msg);
+    }
+
+    function speakLastResponse() {
+        if (lastSpokenText) speakBuddyResponse(lastSpokenText);
+    }
+
+    function setVoiceTone(tone) {
+        currentVoiceTone = tone;
+        localStorage.setItem('akr_voice_tone', tone);
+        let labels = { friendly: 'दोस्ताना', motivational: 'जोशीला', calm: 'शांत' };
+        document.getElementById('voiceModeBadge').innerText = labels[tone];
+        playToockBeep();
+        speakBuddyResponse(`ठीक है बॉस, अब से आवाज़ का अंदाज़ ${labels[tone]} रहेगा!`);
+    }
+
+    function updateOrbUI(state, statusText, speechDesc) {
+        const wrapper = document.getElementById('buddyOrbWrapper');
+        const orb = document.getElementById('buddyOrb');
+        const status = document.getElementById('buddyStatusLabel');
+        const desc = document.getElementById('buddySpeechText');
+
+        wrapper.className = 'buddy-orb-wrapper ' + state;
+        status.innerText = statusText;
+        if (speechDesc) desc.innerText = speechDesc;
+
+        if (state === 'listening') orb.innerText = '🎙️';
+        else if (state === 'speaking') orb.innerText = '🗣️';
+        else orb.innerText = '🤖';
+    }
+
+    // Drawer Open/Close Logic
+    function openDrawer(id) {
+        playToockBeep();
+        document.getElementById(id).classList.add('open');
+        if (id === 'teachDrawer') renderTaughtRules();
+    }
+
+    function closeDrawers(event) {
+        if (!event || event.target.classList.contains('drawer-backdrop') || event.target.tagName === 'BUTTON') {
+            document.querySelectorAll('.drawer-backdrop').forEach(d => d.classList.remove('open'));
+        }
+    }
+
+    // Teach Mode (Save Rules)
+    function saveTaughtRule() {
+        let title = document.getElementById('teachTitle').value.trim();
+        let resp = document.getElementById('teachResponse').value.trim();
+
+        if (!title || !resp) {
+            alert("कृपया नियम का नाम और डायलॉग दोनों लिखें!");
+            return;
+        }
+
+        taughtRules.unshift({ title, response: resp, date: new Date().toLocaleDateString('hi-IN') });
+        localStorage.setItem('akr_taught_rules', JSON.stringify(taughtRules));
+
+        document.getElementById('teachTitle').value = '';
+        document.getElementById('teachResponse').value = '';
+
+        renderTaughtRules();
+        closeDrawers();
+        speakBuddyResponse(`वाह भाई! मैंने तुम्हारा नया नियम "${title}" अपनी मेमोरी में सेव कर लिया है।`);
+    }
+
+    function renderTaughtRules() {
+        const container = document.getElementById('taughtRulesList');
+        if (taughtRules.length === 0) {
+            container.innerHTML = `<div class="text-xs text-slate-500 italic">अभी कोई नियम नहीं सिखाया गया है।</div>`;
+            return;
+        }
+
+        container.innerHTML = taughtRules.map((r, idx) => `
+            <div class="bg-slate-900 border border-slate-800 p-2.5 rounded-xl flex justify-between items-center text-xs">
+                <div>
+                    <span class="font-bold text-yellow-400">${r.title}</span>
+                    <p class="text-slate-300 font-medium text-[11px] mt-0.5">${r.response}</p>
+                </div>
+                <button onclick="deleteTaughtRule(${idx})" class="text-rose-400 font-bold px-2">✕</button>
+            </div>
+        `).join('');
+    }
+
+    function deleteTaughtRule(idx) {
+        taughtRules.splice(idx, 1);
+        localStorage.setItem('akr_taught_rules', JSON.stringify(taughtRules));
+        renderTaughtRules();
+    }
+
+    // Schedule & Life Log Logic
+    function addScheduleTask() {
+        let time = document.getElementById('taskTime').value;
+        let name = document.getElementById('taskName').value.trim();
+
+        if (!time || !name) {
+            alert("समय और काम का नाम दर्ज करें!");
+            return;
+        }
+
+        schedule.push({ time, name, done: false, notified: false });
+        schedule.sort((a,b) => a.time.localeCompare(b.time));
+        localStorage.setItem('akr_daily_schedule', JSON.stringify(schedule));
+
+        document.getElementById('taskName').value = '';
+        renderSchedule();
+        closeDrawers();
+        speakBuddyResponse(`बॉस, ${time} बजे के लिए ${name} जोड़ दिया है।`);
+    }
+
+    function renderSchedule() {
+        const container = document.getElementById('scheduleList');
+        if (schedule.length === 0) {
+            container.innerHTML = `<div class="text-xs text-slate-500 italic">आज कोई टास्क सेट नहीं है।</div>`;
+            return;
+        }
+
+        container.innerHTML = schedule.map((item, idx) => `
+            <div class="flex items-center justify-between p-2.5 rounded-xl ${item.done ? 'bg-emerald-950/40 border border-emerald-500/40' : 'bg-slate-900 border border-slate-800'} text-xs">
+                <div>
+                    <span class="font-bold text-yellow-400">[${item.time}]</span>
+                    <span class="${item.done ? 'line-through text-slate-400' : 'text-white'} font-semibold ml-1.5">${item.name}</span>
+                </div>
+                <button onclick="markTaskDone(${idx})" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg font-bold">✓ पूरा हुआ</button>
+            </div>
+        `).join('');
+    }
+
+    function markTaskDone(idx) {
+        schedule[idx].done = true;
+        localStorage.setItem('akr_daily_schedule', JSON.stringify(schedule));
+        recordLifeLog(schedule[idx].name, 'SUCCESS');
+        renderSchedule();
+        speakBuddyResponse(`शाबाश भाई! ${schedule[idx].name} पूरा हुआ। इसे डायरी में सेव कर दिया है।`);
+    }
+
+    function recordLifeLog(task, status) {
+        lifeLogs.unshift({
+            date: new Date().toLocaleDateString('hi-IN'),
+            time: new Date().toLocaleTimeString(),
+            task: task,
+            status: status
+        });
+        localStorage.setItem('akr_life_logs', JSON.stringify(lifeLogs));
+        renderHistoryLogs();
+    }
+
+    function renderHistoryLogs() {
+        const container = document.getElementById('historyLogList');
+        if (lifeLogs.length === 0) {
+            container.innerHTML = `<div class="text-xs text-slate-500 italic">कोई रिकॉर्ड दर्ज नहीं है।</div>`;
+            return;
+        }
+
+        container.innerHTML = lifeLogs.map(l => `
+            <div class="bg-slate-900/80 border-l-2 border-cyan-400 p-2 rounded-lg text-xs flex justify-between items-center">
+                <div>
+                    <span class="text-[10px] text-cyan-300 font-bold">${l.date} ${l.time}</span>
+                    <p class="text-slate-200 font-semibold mt-0.5">${l.task}</p>
+                </div>
+                <span class="${l.status === 'SUCCESS' ? 'text-emerald-400' : 'text-rose-400'} font-bold text-[10px]">${l.status === 'SUCCESS' ? '✓ पूरा' : '⏳ जारी'}</span>
+            </div>
+        `).join('');
+    }
+
+    function clearHistoryLogs() {
+        if (confirm("प्रोग्रेस डायरी साफ़ करनी है?")) {
+            lifeLogs = [];
+            localStorage.removeItem('akr_life_logs');
+            renderHistoryLogs();
+        }
+    }
+
+    // Alarm Check Loop
+    function checkAlarms() {
+        const now = new Date();
+        const currentHHMM = now.toTimeString().substring(0,5);
+        document.getElementById('liveClock').innerText = now.toLocaleTimeString();
+
+        schedule.forEach(item => {
+            if (item.time === currentHHMM && !item.notified && !item.done) {
+                item.notified = true;
+                localStorage.setItem('akr_daily_schedule', JSON.stringify(schedule));
+                playToockBeep();
+                speakBuddyResponse(`बॉस! ${item.time} बज चुके हैं—${item.name} करने का समय हो गया। बताओ, काम पूरा हो पाया या नहीं?`);
+            }
+        });
+    }
+
+    window.onload = function() {
+        renderSchedule();
+        renderHistoryLogs();
+        setInterval(checkAlarms, 10000);
+    };
+</script>
+</body>
+</html>
